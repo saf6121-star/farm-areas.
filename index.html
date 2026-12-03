@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f7d4f">
+<title>حساب المساحات الزراعية</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --ink:#1d2a22; --field:#2f7d4f; --field-2:#4f9a67; --water:#1f6fb2;
+  --bg:#f1f5ee; --card:#ffffff; --line:#d5dfd1; --mute:#4b5d50;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:system-ui,"Segoe UI",Tahoma,Roboto,"Noto Naskh Arabic",sans-serif;
+  background:var(--bg); color:var(--ink); line-height:1.6;
+  padding-bottom:calc(70px + env(safe-area-inset-bottom,0px));
+}
+header{
+  background:var(--field); color:#fff;
+  padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;
+}
+header h1{margin:0;font-size:1.15rem;font-weight:700}
+main{max-width:560px;margin:0 auto;padding:14px}
+section[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:1rem}
+label{display:block;font-size:.85rem;color:var(--mute);margin-bottom:4px}
+input,select,textarea{
+  width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);
+  border-radius:8px;background:#fff;color:var(--ink);
+}
+input[type=number],input[inputmode=decimal]{direction:ltr;text-align:right}
+textarea{direction:ltr;min-height:110px;font-family:ui-monospace,Consolas,monospace}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--water);outline-offset:1px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{margin-bottom:10px}
+.hint{color:var(--mute);font-size:.9rem;margin:6px 0}
+.note{color:var(--mute);font-size:.8rem;margin-top:8px}
+.big{font-size:2.3rem;font-weight:700;color:var(--field);line-height:1.2}
+.big small{font-size:1rem;font-weight:600;color:var(--mute)}
+.sub{margin:2px 0 10px;font-weight:600}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}
+dt{color:var(--mute);font-size:.9rem}
+dd{margin:0;font-variant-numeric:tabular-nums}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--mute);font-weight:600}
+tr.over td{color:var(--water)}
+button{font:inherit;cursor:pointer}
+.primary{background:var(--field);color:#fff;border:0;border-radius:10px;padding:11px 14px}
+.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.danger{color:#a53030}
+.row{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
+.row .field{flex:1;margin:0}
+.diagram{display:block;width:100%;max-width:260px;margin:0 auto 10px}
+nav{
+  position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+nav button{flex:1;border:0;background:none;padding:12px 4px;color:var(--mute);border-top:3px solid transparent;font-size:.9rem}
+nav button[aria-selected=true]{color:var(--field);border-top-color:var(--water);font-weight:700}
+.rec{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px}
+.rec h3{margin:0 0 2px;font-size:1rem}
+.rec pre{margin:6px 0;white-space:pre-wrap;font:inherit;font-size:.88rem;color:var(--mute)}
+.rec .acts{display:flex;gap:8px;flex-wrap:wrap}
+#toast{
+  position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
+  background:var(--ink);color:#fff;padding:8px 14px;border-radius:20px;font-size:.9rem;display:none;z-index:5
+}
+@media print{
+  header,nav,.noprint,#toast{display:none!important}
+  body{background:#fff;padding:0}
+  .card{border:0}
+}
+</style>
+</head>
+<body>
+<header><h1>حساب المساحات الزراعية</h1></header>
+
+<main>
+<!-- ============ المحور ============ -->
+<section id="tab-pivot">
+  <div class="card">
+    <h2>بيانات المحور</h2>
+    <div class="field">
+      <label for="pv-mode">نوع الأبراج</label>
+      <select id="pv-mode">
+        <option value="fixed">باع ثابت لكل الأبراج</option>
+        <option value="var">أطوال مختلفة لكل برج</option>
+      </select>
+    </div>
+    <div class="grid2">
+      <div class="field" id="pv-span-box">
+        <label for="pv-span">طول الباع (متر)</label>
+        <input id="pv-span" inputmode="decimal" placeholder="مثال: 50">
+      </div>
+      <div class="field">
+        <label for="pv-n">عدد الأبراج</label>
+        <input id="pv-n" inputmode="numeric" placeholder="مثال: 8">
+      </div>
+    </div>
+    <div id="pv-spans" class="grid2"></div>
+    <div class="grid2">
+      <div class="field">
+        <label for="pv-over">الذراع الإضافي (متر)</label>
+        <input id="pv-over" inputmode="decimal" placeholder="اختياري">
+      </div>
+      <div class="field">
+        <label for="pv-gun">المدفع الأخير (متر)</label>
+        <input id="pv-gun" inputmode="decimal" placeholder="اختياري">
+      </div>
+    </div>
+    <div class="field">
+      <label for="pv-angle">زاوية الدوران (درجة)</label>
+      <input id="pv-angle" inputmode="decimal" value="360">
+    </div>
+    <p class="note">اترك المدفع فاضي لو مش عايز تحسبه ضمن المساحة. لو الدايرة مش كاملة غيّر الزاوية.</p>
+  </div>
+
+  <div class="card">
+    <svg id="pv-diagram" class="diagram" viewBox="0 0 200 200" role="img" aria-label="رسم المحور"></svg>
+    <div id="pv-res"></div>
+    <div class="row noprint">
+      <div class="field">
+        <label for="pv-name">اسم الأرض</label>
+        <input id="pv-name" placeholder="مثال: محور 1">
+      </div>
+      <button class="primary" id="pv-save">حفظ</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>جدول الأبراج</h2>
+    <div class="table-wrap" id="pv-table"><p class="hint">الجدول هيظهر بعد إدخال البيانات.</p></div>
+  </div>
+</section>
+
+<!-- ============ الأشكال ============ -->
+<section id="tab-shapes" hidden>
+  <div class="card">
+    <h2>حساب مساحة شكل</h2>
+    <div class="grid2">
+      <div class="field">
+        <label for="sh-type">الشكل</label>
+        <select id="sh-type">
+          <option value="rect">مستطيل</option>
+          <option value="tri">مثلث (قاعدة وارتفاع)</option>
+          <option value="tri3">مثلث (ثلاثة أضلاع)</option>
+          <option value="trap">شبه منحرف</option>
+          <option value="circle">دائرة</option>
+          <option value="poly">شكل غير منتظم (إحداثيات)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="sh-unit">وحدة الطول</label>
+        <select id="sh-unit">
+          <option value="1">متر</option>
+          <option value="0.3048">قدم</option>
+          <option value="0.9144">ياردة</option>
+        </select>
+      </div>
+    </div>
+    <div id="sh-fields" class="grid2"></div>
+  </div>
+  <div class="card">
+    <div id="sh-res"><p class="hint">أدخل الأبعاد لتظهر المساحة.</p></div>
+    <div class="row noprint">
+      <div class="field">
+        <label for="sh-name">اسم الأرض</label>
+        <input id="sh-name" placeholder="مثال: قطعة الشرق">
+      </div>
+      <button class="primary" id="sh-save">حفظ</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ التحويل ============ -->
+<section id="tab-convert" hidden>
+  <div class="card">
+    <h2>تحويل وحدات المساحة</h2>
+    <div class="grid2">
+      <div class="field">
+        <label for="cv-val">القيمة</label>
+        <input id="cv-val" inputmode="decimal" placeholder="مثال: 10">
+      </div>
+      <div class="field">
+        <label for="cv-unit">من</label>
+        <select id="cv-unit"></select>
+      </div>
+    </div>
+  </div>
+  <div class="card" id="cv-res"><p class="hint">أدخل قيمة لتظهر التحويلات.</p></div>
+  <p class="note">الفدان = 4200.83 م²، والفدان = 24 قيراط، والقيراط = 24 سهم.</p>
+</section>
+
+<!-- ============ المحفوظات ============ -->
+<section id="tab-saved" hidden>
+  <div id="saved-list"></div>
+</section>
+
+<p class="note">النتائج تقريبية، راجع القياسات الرسمية عند الحاجة.</p>
+</main>
+
+<nav role="tablist" aria-label="الأقسام">
+  <button role="tab" data-tab="pivot" aria-selected="true">المحور</button>
+  <button role="tab" data-tab="shapes" aria-selected="false">الأشكال</button>
+  <button role="tab" data-tab="convert" aria-selected="false">التحويل</button>
+  <button role="tab" data-tab="saved" aria-selected="false">المحفوظات</button>
+</nav>
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+'use strict';
+var FED = 4200.83;
+var UNITS = {
+  m2:{n:'متر مربع',f:1}, fed:{n:'فدان',f:FED}, qir:{n:'قيراط',f:FED/24}, sah:{n:'سهم',f:FED/576},
+  ha:{n:'هكتار',f:10000}, km2:{n:'كيلو متر مربع',f:1e6}, ft2:{n:'قدم مربع',f:0.09290304}, yd2:{n:'ياردة مربعة',f:0.83612736}
+};
+function $(s){return document.querySelector(s)}
+function fmt(x,d){d=(d===undefined)?2:d;return Number(x).toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d})}
+function fqs(m2){
+  var t=Math.round(m2/FED*576);
+  var f=Math.floor(t/576), q=Math.floor((t%576)/24), s=t%24;
+  return f+' فدان و '+q+' قيراط و '+s+' سهم';
+}
+function num(v){var x=parseFloat(String(v).replace(',','.'));return (isFinite(x)&&x>0)?x:0}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var toastTimer;
+function toast(m){var t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.style.display='none'},2200)}
+
+/* ---------- التبويبات ---------- */
+document.querySelectorAll('nav button').forEach(function(b){
+  b.addEventListener('click',function(){
+    document.querySelectorAll('nav button').forEach(function(x){x.setAttribute('aria-selected',x===b?'true':'false')});
+    ['pivot','shapes','convert','saved'].forEach(function(n){$('#tab-'+n).hidden=(n!==b.dataset.tab)});
+    if(b.dataset.tab==='saved')renderSaved();
+    window.scrollTo(0,0);
+  });
+});
+
+/* ---------- المحور ---------- */
+var P={mode:'fixed',span:'',n:'',spans:[],over:'',gun:'',angle:'360'};
+var lastPivot=null;
+
+function pivotCalc(){
+  var rings=[],r=0,n=Math.min(Math.floor(num(P.n)),60);
+  for(var i=0;i<n;i++){
+    var s=P.mode==='fixed'?num(P.span):num(P.spans[i]);
+    if(!s)continue;
+    rings.push({label:'برج '+(i+1),r1:r,r2:r+s,kind:'tower'});
+    r+=s;
+  }
+  var o=num(P.over);
+  if(o){rings.push({label:'ذراع إضافي',r1:r,r2:r+o,kind:'over'});r+=o}
+  var g=num(P.gun);
+  if(g){rings.push({label:'مدفع',r1:r,r2:r+g,kind:'gun'});r+=g}
+  var a=num(P.angle)||360; if(a>360)a=360;
+  var total=0;
+  rings.forEach(function(x){x.area=Math.PI*(x.r2*x.r2-x.r1*x.r1)*a/360;total+=x.area});
+  return {rings:rings,R:r,a:a,area:total};
+}
+
+function pt(r,d){var t=d*Math.PI/180;return [(100+r*Math.sin(t)).toFixed(2),(100-r*Math.cos(t)).toFixed(2)]}
+function ringPath(r1,r2,a){
+  var p;
+  if(a>=360){
+    p='M100 '+(100-r2)+'a'+r2+' '+r2+' 0 1 1 0 '+(2*r2)+'a'+r2+' '+r2+' 0 1 1 0 '+(-2*r2)+'Z';
+    if(r1>0)p+='M100 '+(100-r1)+'a'+r1+' '+r1+' 0 1 0 0 '+(2*r1)+'a'+r1+' '+r1+' 0 1 0 0 '+(-2*r1)+'Z';
+    return p;
+  }
+  var large=a>180?1:0,A=pt(r2,0),B=pt(r2,a);
+  p='M'+A[0]+' '+A[1]+'A'+r2+' '+r2+' 0 '+large+' 1 '+B[0]+' '+B[1];
+  if(r1>0){var C=pt(r1,a),D=pt(r1,0);p+='L'+C[0]+' '+C[1]+'A'+r1+' '+r1+' 0 '+large+' 0 '+D[0]+' '+D[1]+'Z'}
+  else p+='L100 100Z';
+  return p;
+}
+function diagram(c){
+  if(!c.R)return '<circle cx="100" cy="100" r="92" fill="none" stroke="#b9c9b4" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="100" cy="100" r="3" fill="#2f7d4f"/>';
+  var k=92/c.R,out='';
+  c.rings.forEach(function(x,i){
+    var fill=x.kind==='over'?'#9cc3e4':(x.kind==='gun'?'none':(i%2?'#7fb78f':'#4f9a67'));
+    var stroke=x.kind==='gun'?'#1f6fb2':'#ffffff';
+    var dash=x.kind==='gun'?' stroke-dasharray="3 2"':'';
+    out+='<path d="'+ringPath(x.r1*k,x.r2*k,c.a)+'" fill="'+fill+'" fill-rule="evenodd" stroke="'+stroke+'" stroke-width=".9"'+dash+'/>';
+  });
+  out+='<line x1="100" y1="100" x2="100" y2="'+(100-c.R*k)+'" stroke="#1d2a22" stroke-width="1.2"/>';
+  c.rings.forEach(function(x){
+    if(x.kind==='tower')out+='<circle cx="100" cy="'+(100-x.r2*k)+'" r="2" fill="#fff" stroke="#1d2a22" stroke-width=".8"/>';
+  });
+  out+='<circle cx="100" cy="100" r="3.2" fill="#1f6fb2" stroke="#fff" stroke-width=".8"/>';
+  return out;
+}
+function buildSpanInputs(){
+  var box=$('#pv-spans'),n=Math.min(Math.floor(num(P.n)),60),h='';
+  if(P.mode==='var'){
+    for(var i=0;i<n;i++){
+      h+='<div class="field"><label>برج '+(i+1)+' (متر)</label><input inputmode="decimal" data-i="'+i+'" value="'+esc(P.spans[i]||'')+'"></div>';
+    }
+  }
+  box.innerHTML=h;
+  $('#pv-span-box').style.display=P.mode==='var'?'none':'';
+}
+function pivotText(name,c){
+  var t='محور: نصف القطر '+fmt(c.R,1)+' م'+(c.a<360?' - زاوية '+fmt(c.a,0)+'°':'')+'\n';
+  t+='المساحة: '+fmt(c.area/FED)+' فدان ('+fqs(c.area)+')\n'+fmt(c.area,0)+' م²';
+  var cum=0;
+  c.rings.forEach(function(x){cum+=x.area;t+='\n'+x.label+': نق '+fmt(x.r2,1)+' م - '+fmt(x.area/FED)+' فدان'});
+  return t;
+}
+function renderPivot(){
+  var c=pivotCalc();lastPivot=c;
+  $('#pv-diagram').innerHTML=diagram(c);
+  if(!c.R){
+    $('#pv-res').innerHTML='<p class="hint">أدخل طول الباع وعدد الأبراج لتظهر المساحة.</p>';
+    $('#pv-table').innerHTML='<p class="hint">الجدول هيظهر بعد إدخال البيانات.</p>';
+    return;
+  }
+  $('#pv-res').innerHTML=
+    '<div class="big">'+fmt(c.area/FED)+' <small>فدان</small></div>'+
+    '<p class="sub">'+fqs(c.area)+'</p>'+
+    '<dl><dt>المساحة بالمتر</dt><dd>'+fmt(c.area,0)+' م²</dd>'+
+    '<dt>بالهكتار</dt><dd>'+fmt(c.area/10000,3)+' هكتار</dd>'+
+    '<dt>نصف القطر الكلي</dt><dd>'+fmt(c.R,1)+' م</dd>'+
+    (c.a<360?'<dt>الزاوية</dt><dd>'+fmt(c.a,0)+'°</dd>':'')+'</dl>';
+  var cum=0,rows='';
+  c.rings.forEach(function(x){
+    cum+=x.area;
+    rows+='<tr class="'+(x.kind!=='tower'?'over':'')+'"><td>'+x.label+'</td><td>'+fmt(x.r2,1)+'</td><td>'+fmt(x.area/FED)+'</td><td>'+fmt(cum/FED)+'</td></tr>';
+  });
+  $('#pv-table').innerHTML='<table><thead><tr><th>البرج</th><th>نق (م)</th><th>الحلقة (فدان)</th><th>تراكمي (فدان)</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<button class="ghost noprint" style="margin-top:10px" onclick="window.print()">طباعة / حفظ PDF</button>';
+}
+var map={'pv-span':'span','pv-n':'n','pv-over':'over','pv-gun':'gun','pv-angle':'angle'};
+Object.keys(map).forEach(function(id){
+  $('#'+id).addEventListener('input',function(e){
+    P[map[id]]=e.target.value;
+    if(id==='pv-n'&&P.mode==='var')buildSpanInputs();
+    renderPivot();
+  });
+});
+$('#pv-mode').addEventListener('change',function(e){P.mode=e.target.value;buildSpanInputs();renderPivot()});
+$('#pv-spans').addEventListener('input',function(e){
+  if(e.target.dataset.i!==undefined){P.spans[+e.target.dataset.i]=e.target.value;renderPivot()}
+});
+$('#pv-save').addEventListener('click',function(){
+  if(!lastPivot||!lastPivot.R){toast('مفيش نتيجة تتحفظ');return}
+  saveRec('محور',$('#pv-name'),pivotText('',lastPivot),lastPivot.area);
+});
+
+/* ---------- الأشكال ---------- */
+var FIELDS={
+  rect:[['a','الطول'],['b','العرض']],
+  tri:[['a','القاعدة'],['b','الارتفاع']],
+  tri3:[['a','الضلع الأول'],['b','الضلع الثاني'],['c','الضلع الثالث']],
+  trap:[['a','القاعدة الأولى'],['b','القاعدة الثانية'],['c','الارتفاع']],
+  circle:[['a','نصف القطر']],
+  poly:[]
+};
+var SH={}, lastShape=null;
+function buildShapeFields(){
+  var t=$('#sh-type').value,h='';
+  if(t==='poly'){
+    h='<div class="field" style="grid-column:1/-1"><label for="sh-poly">النقاط: س,ص في كل سطر (3 نقاط على الأقل)</label><textarea id="sh-poly" placeholder="0,0&#10;100,0&#10;100,60&#10;0,60">'+esc(SH.poly||'')+'</textarea></div>';
+  }else{
+    FIELDS[t].forEach(function(f){
+      h+='<div class="field"><label for="sh-'+f[0]+'">'+f[1]+'</label><input id="sh-'+f[0]+'" data-k="'+f[0]+'" inputmode="decimal" value="'+esc(SH[f[0]]||'')+'"></div>';
+    });
+  }
+  $('#sh-fields').innerHTML=h;
+  renderShape();
+}
+function shapeCalc(){
+  var t=$('#sh-type').value,u=parseFloat($('#sh-unit').value),a=num(SH.a)*u,b=num(SH.b)*u,c=num(SH.c)*u,m2=0,err='',desc='';
+  var names={rect:'مستطيل',tri:'مثلث',tri3:'مثلث',trap:'شبه منحرف',circle:'دائرة',poly:'شكل غير منتظم'};
+  if(t==='rect'){m2=a*b}
+  else if(t==='tri'){m2=a*b/2}
+  else if(t==='tri3'){
+    if(a&&b&&c){var s=(a+b+c)/2,v=s*(s-a)*(s-b)*(s-c);if(v>0)m2=Math.sqrt(v);else err='الأضلاع دي مش بتكوّن مثلث.'}
+  }
+  else if(t==='trap'){m2=(a+b)*c/2}
+  else if(t==='circle'){m2=Math.PI*a*a}
+  else{
+    var pts=String(SH.poly||'').split(/[\n;]+/).map(function(l){return l.trim().split(/[,\s]+/).map(parseFloat)}).filter(function(p){return p.length>=2&&isFinite(p[0])&&isFinite(p[1])});
+    if(pts.length>=3){
+      var s2=0;
+      for(var i=0;i<pts.length;i++){var p=pts[i],q=pts[(i+1)%pts.length];s2+=p[0]*q[1]-q[0]*p[1]}
+      m2=Math.abs(s2)/2*u*u;
+    }
+  }
+  return {m2:m2,err:err,name:names[t]};
+}
+function renderShape(){
+  var c=shapeCalc();lastShape=c;
+  if(c.err){$('#sh-res').innerHTML='<p class="hint">'+c.err+'</p>';return}
+  if(!c.m2){$('#sh-res').innerHTML='<p class="hint">أدخل الأبعاد لتظهر المساحة.</p>';return}
+  $('#sh-res').innerHTML=
+    '<div class="big">'+fmt(c.m2)+' <small>م²</small></div>'+
+    '<p class="sub">'+fqs(c.m2)+'</p>'+
+    '<dl><dt>بالفدان</dt><dd>'+fmt(c.m2/FED,3)+'</dd><dt>بالهكتار</dt><dd>'+fmt(c.m2/10000,4)+'</dd></dl>';
+}
+$('#sh-type').addEventListener('change',buildShapeFields);
+$('#sh-unit').addEventListener('change',renderShape);
+$('#sh-fields').addEventListener('input',function(e){
+  if(e.target.id==='sh-poly')SH.poly=e.target.value;
+  else if(e.target.dataset.k)SH[e.target.dataset.k]=e.target.value;
+  renderShape();
+});
+$('#sh-save').addEventListener('click',function(){
+  if(!lastShape||!lastShape.m2){toast('مفيش نتيجة تتحفظ');return}
+  saveRec(lastShape.name,$('#sh-name'),'المساحة: '+fmt(lastShape.m2/FED)+' فدان ('+fqs(lastShape.m2)+')\n'+fmt(lastShape.m2,0)+' م²',lastShape.m2);
+});
+
+/* ---------- التحويل ---------- */
+(function(){
+  var h='';Object.keys(UNITS).forEach(function(k){h+='<option value="'+k+'">'+UNITS[k].n+'</option>'});
+  $('#cv-unit').innerHTML=h;$('#cv-unit').value='fed';
+})();
+function renderConvert(){
+  var v=num($('#cv-val').value),from=$('#cv-unit').value;
+  if(!v){$('#cv-res').innerHTML='<p class="hint">أدخل قيمة لتظهر التحويلات.</p>';return}
+  var m2=v*UNITS[from].f,h='<dl>';
+  Object.keys(UNITS).forEach(function(k){if(k!==from)h+='<dt>'+UNITS[k].n+'</dt><dd>'+fmt(m2/UNITS[k].f,4)+'</dd>'});
+  h+='</dl><p class="sub" style="margin-top:10px">'+fqs(m2)+'</p>';
+  $('#cv-res').innerHTML=h;
+}
+$('#cv-val').addEventListener('input',renderConvert);
+$('#cv-unit').addEventListener('change',renderConvert);
+
+/* ---------- المحفوظات ---------- */
+function getRecs(){try{return JSON.parse(localStorage.getItem('recs')||'[]')}catch(e){return[]}}
+function setRecs(r){try{localStorage.setItem('recs',JSON.stringify(r))}catch(e){}}
+function saveRec(kind,nameEl,text,m2){
+  var r=getRecs(),name=nameEl.value.trim()||('أرض '+(r.length+1));
+  r.unshift({id:Date.now(),name:name,kind:kind,text:text,m2:m2,date:new Date().toLocaleDateString('ar-EG')});
+  setRecs(r);nameEl.value='';toast('تم الحفظ');
+}
+function renderSaved(){
+  var r=getRecs(),box=$('#saved-list');
+  if(!r.length){box.innerHTML='<div class="card"><p class="hint">مفيش قياسات محفوظة. احسب مساحة واضغط حفظ.</p></div>';return}
+  box.innerHTML=r.map(function(x){
+    return '<div class="rec card"><h3>'+esc(x.name)+'</h3><div class="hint">'+esc(x.kind)+' - '+esc(x.date)+'</div><pre>'+esc(x.text)+'</pre>'+
+      '<div class="acts noprint"><button class="ghost" data-act="share" data-id="'+x.id+'">مشاركة</button>'+
+      '<button class="ghost" data-act="wa" data-id="'+x.id+'">واتساب</button>'+
+      '<button class="ghost danger" data-act="del" data-id="'+x.id+'">حذف</button></div></div>';
+  }).join('');
+}
+$('#saved-list').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  var id=+b.dataset.id,r=getRecs(),x=r.filter(function(i){return i.id===id})[0];if(!x)return;
+  var t=x.name+'\n'+x.text+'\n- حساب المساحات الزراعية';
+  if(b.dataset.act==='del'){setRecs(r.filter(function(i){return i.id!==id}));renderSaved();toast('تم الحذف')}
+  else if(b.dataset.act==='wa'){window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
+  else if(b.dataset.act==='share'){
+    if(navigator.share){navigator.share({text:t}).catch(function(){})}
+    else if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){toast('اتنسخ النص')},function(){toast('المشاركة مش متاحة')})}
+    else toast('المشاركة مش متاحة');
+  }
+});
+
+/* ---------- تشغيل ---------- */
+buildSpanInputs();renderPivot();buildShapeFields();renderConvert();
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+})();
+</script>
+</body>
+</html>
